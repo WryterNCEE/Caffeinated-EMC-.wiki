@@ -1,0 +1,42 @@
+# Conducted emissions window (preliminary)
+
+The **Conducted emissions** tile on the front door, or `caffeinated.exe --conducted`, opens the conducted-emissions window. It measures the AC mains port of the EUT through a **LISN** on the **Keysight N9038A MXE** of the lab, 150 kHz–30 MHz. It uses the LISN factor, the losses of the impulse limiter and of the cable, and the limit lines that are imported from TDK Emissions Lab. **Preliminary**: the conducted measurement of this program is not validated. Thus the lab issues nothing from it under its accreditation (the test is on the scope). The conducted-emissions suite of the lab stays the tool for test reports until a run here is compared with it on the bench. Nothing in a conducted run radiates: the plan protects the input of the receiver.
+
+![The Conducted emissions window after a rehearsal on the simulated receiver](images/conducted-chart.png)
+
+## What a run does
+
+The sequence of the receiver is the sequence that the suite of the lab runs on the rack (docs/conducted-emissions.md and the captured trace in docs/traces). It uses the EMI application and one scan table of the ranges of the template. It uses the **peak** and **average** detectors in one scan. This is a **time domain scan** where the receiver has the TDS option (about 14 s for 150 kHz–30 MHz on the receiver of the lab). A receiver without the option steps, and the record tells this. Then the run uses **Measure at Marker** for the finals: **quasi-peak** compared with the quasi-peak line and **CISPR average** compared with the average line. It does this at every selected peak, for the dwell that the template gives (5 s each in the suite). Each line (L1, L2, L3, N) is a separate scan. A bar at the top of the window asks you to **switch the LISN** to the line. Then press **Scan**.
+
+The run switches the corrections of the receiver off for the scan and sets them back after it. Caffeinated EMC applies the LISN, limiter and cable tables from CaffeinatedData. These are the same tables that the suite loaded into the receiver. Thus the record gives the name of each table and its calibration. The run reads the RF input, coupling, external gain and auto align of the receiver before the run. It restores them at the end, for every way in which the run can end.
+
+## Before the first run
+
+1. **Import TDK…** reads the TDK factors and limits folder: the LISN, limiter and cable loss files (.clf) and the limit lines (.lim). It is the same import as the import of the Emissions window. It overwrites nothing in CaffeinatedData.
+2. Select a **template**. The examples come with Caffeinated EMC. They are FCC Part 15 Class A (47 CFR 15.107(b)) and Class B (15.107(a), the same line as 15.207(a)), with the limit lines of the lab named as TDK names them. There is also an empty pair of CISPR ranges for which you give the lines. **Edit** on an example saves your changes as a copy in `CaffeinatedData\Templates` (`*.conducted.json`). The example never changes. The **Plan** pane shows each range. It draws the items that correct the reading (LISN + limiter + cable → receiver, each with ✔ when its table is in CaffeinatedData). It shows every table that the template names, with ✔ found or ✖ missing. **Run** stays off until there are no problems.
+3. **Check receiver** reads the identity, mode, options (if it has the time domain scan), unit, scan table and final detector of the receiver. It is read-only: nothing on the receiver changes.
+4. **Test details…** gives the EUT and the job. A run copies them into its record.
+
+## The template editor
+
+- The **name**, **standard** and **description** of the template go into every record. Tick the **lines** that you will measure. A single-phase EUT is L1 and N.
+- **Scan**: time domain (the TDS option of the receiver; stepped where the receiver does not have it) or stepped. **Coupling**: DC, as the suite of the lab runs it. AC coupling is not specified at the low end of a conducted scan.
+- The run scans the **Ranges** in one scan of the table of the receiver, in frequency sequence. **Add** starts from the bandwidth of CISPR 16-1-1 for the band that is selected beside it (150 kHz–30 MHz at 9 kHz, 9–150 kHz at 200 Hz). It keeps the limits, input and attenuation of the selected range. A range can stay in the template and not be used (the 9–150 kHz range under FCC 15.207: FCC 15.207 starts at 150 kHz).
+- Each range has the start and stop in MHz, the RBW in kHz, the dwell in ms, and the **attenuation** of the receiver. For less than 10 dB, the *Allow less than 10 dB* of the template and an impulse limiter in the path are necessary (the suite of the lab ran 0 dB behind a limiter). The range also has the **RF input** that the cable of the LISN is on (the bench of the lab: Input 2), and the internal preamp (off for a LISN measurement). It has the **uncertainty** of the lab for the range (reported, never used for a decision). Then it has the **scan limit** (the quasi-peak line) and the **average limit**, and the **finals** (detector, dwell, limit). Last, it has **which peaks go to final measurement**. These are the local maxima nearest a limit: the peak trace compared with the quasi-peak line and the average trace compared with the average line. The maximum number is *Max peaks* (six for each range in the suite). They can have any level unless *Within dB of limit* sets a limit.
+- The program examines the plan as you type, with the tables of CaffeinatedData. ✖ lines are the items that a run would refuse. ⚠ lines go on the record. Every save goes through the audit log.
+
+## Rehearse, then run
+
+- **Simulated MXE**: the full run, with no connection to a receiver. The harmonics of a switching supply are simulated on the mains range. The record shows REHEARSAL. *Prompt for each line in a rehearsal* makes the rehearsal ask for the LISN as a real run does.
+- **MXE (VISA address)**: the address of the receiver (its IP, or a VISA address). **Run** tells you what it will change on the receiver and asks first. It also tells you when TDK Emissions Lab runs on this PC.
+- The **Chart** shows the line that the run scans: the peak trace and the average trace. The quasi-peak limit is solid and the average limit is dashed. The peaks that go to finals have a ring. Each final is a mark (▲ quasi-peak, □ average; green below its limit, red above). Hold the pointer on the chart to see the levels at a frequency. **Finals** shows each final when it is made, with the reading, the applied factors and the margin. **Log** is the set-up of the receiver, its read-back and every measurement.
+- **Stop** (Ctrl+C, Shift+F5, or the Stop of the bar) tells the receiver to abort the scan and stops the run. The program keeps the record, with the mark ABORTED.
+
+## The verdict and the record
+
+- **PASS**: every final is below its limit. Also, no part of the peak trace is above the lowest limit at that frequency (the quasi-peak or the average line) without a final. **FAIL**: a final is above its limit. **INCOMPLETE**: a part of the peak trace above the limit got no final (increase the *Max peaks* of the range). Or the run could not measure a selected final. Or the receiver reported an **overload**: a measurement with an overload decides nothing. **PRESCAN ONLY**: a template with no finals.
+- If Caffeinated EMC stops during a run (a crash, a power failure), the journal of the run becomes a record at the next start, with the mark RECOVERED. The run writes the journal after every line and every final. Examine the corrections, input and final detectors of the receiver at the MXE, because that run never set them back.
+- The record is `CaffeinatedData\Results\Conducted\<record>\`. It contains `conducted.json`, a CSV for each line with the two traces and the limits, `finals.csv`, `report.html` and the manifest. It is closed as every other record is. **Note…** adds a signed note and an amended report. **Report…** writes a report from one of the conducted templates of Settings → Reports. `caffeinated-selftest --verify` verifies it with the other records.
+- **Not** in the record: any value that the receiver did not read back. Examples are a range that the receiver refused, a scan type that it could not accept, and a marker that answered at a different frequency. Each is a warning on the record, or stops the run.
+
+_Generated from the program's user guide. Do not edit this page; change the guide in the source._
